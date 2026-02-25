@@ -140,7 +140,7 @@ class $modify(mEditorPauseLayer, EditorPauseLayer) {
 		}
 
 		for (const auto& [channel, objects] : channels) {
-			int nextFree = this->m_editorLayer->getNextFreeOrderChannel({});
+			int nextFree = this->m_editorLayer->getNextFreeOrderChannel(gd::unordered_set<int>{});
 			for (auto effectObject : objects.effectObjects) {
 				effectObject->m_channelValue = nextFree;
 			}
