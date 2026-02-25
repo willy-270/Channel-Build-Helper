@@ -1,0 +1,26 @@
+{
+	"geode": "5.0.0",
+	"gd": {
+		"win": "2.2081",
+		"android": "2.2081",
+		"mac": "2.2081",
+		"ios": "2.2081"
+	},
+	"id": "willy.channel-build-helper",
+	"name": "Channel Build Helper",
+	"version": "v1.0.0",
+	"developer": "willy",
+	"description": "Adds support for channels to Build Helper.",
+	"dependencies": {
+		"geode.node-ids": ">=v1.20.0"
+	},
+	"tags": [
+		"editor",
+		"utility",
+		"enhancement",
+		"offline"
+	],
+	"links": {
+		"source": "https://github.com/willy-270/Channel-Build-Helper"
+	}
+}

@@ -1,0 +1,152 @@
+#include <Geode/modify/LevelEditorLayer.hpp>
+#include <Geode/modify/EditorPauseLayer.hpp>
+
+using namespace geode::prelude;
+
+class SettingsPopup : public geode::Popup {
+protected:
+	bool init() {
+		if (!Popup::init(200, 120)) return false;
+		
+		this->setTitle("Settings");
+
+		auto offSpr = CCSprite::createWithSpriteFrameName("GJ_checkOff_001.png");
+		auto onSpr = CCSprite::createWithSpriteFrameName("GJ_checkOn_001.png");
+
+		auto toggleGroupsBtn = CCMenuItemToggler::create(offSpr, onSpr, this, menu_selector(SettingsPopup::onToggleGroups));
+		auto toggleChannelsBtn = CCMenuItemToggler::create(offSpr, onSpr, this, menu_selector(SettingsPopup::onToggleChannels));
+
+		toggleGroupsBtn->toggle(Mod::get()->getSavedValue<bool>("groups", true));
+		toggleChannelsBtn->toggle(Mod::get()->getSavedValue<bool>("channels", false));
+		toggleGroupsBtn->setScale(0.8f);
+		toggleChannelsBtn->setScale(0.8f);
+
+		auto toggleGroupsLabel = CCLabelBMFont::create("Groups", "bigFont.fnt");
+		auto toggleChannelsLabel = CCLabelBMFont::create("Channels", "bigFont.fnt");
+		toggleGroupsLabel->setScale(0.5f);
+		toggleChannelsLabel->setScale(0.5f);
+
+		toggleGroupsLabel->setAnchorPoint({0.f, 0.5f});
+		toggleChannelsLabel->setAnchorPoint({0.f, 0.5f});
+
+		toggleGroupsBtn->setPosition(-40, 5);
+		toggleGroupsLabel->setPosition(-20, 5);
+		toggleChannelsBtn->setPosition(-40, -25);
+		toggleChannelsLabel->setPosition(-20, -25);
+
+		auto menu = CCMenu::create();
+		menu->setPosition(this->m_mainLayer->getContentSize() / 2);
+		menu->addChild(toggleGroupsBtn);
+		menu->addChild(toggleGroupsLabel);
+		menu->addChild(toggleChannelsBtn);
+		menu->addChild(toggleChannelsLabel);
+
+		this->m_mainLayer->addChild(menu);
+
+		return true;
+	}
+
+	void onToggleGroups(CCObject* sender) {
+		Mod::get()->setSavedValue<bool>("groups", !static_cast<CCMenuItemToggler*>(sender)->isToggled());
+		(void)Mod::get()->saveData();
+	}
+
+	void onToggleChannels(CCObject* sender) {
+		Mod::get()->setSavedValue<bool>("channels", !static_cast<CCMenuItemToggler*>(sender)->isToggled());
+		(void)Mod::get()->saveData();
+	}
+
+public:
+	static SettingsPopup* create() {
+		auto ret = new SettingsPopup();
+		if (ret->init()) {
+			ret->autorelease();
+			return ret;
+		}
+
+		delete ret;
+		return nullptr;
+	}
+};
+
+class $modify(mEditorPauseLayer, EditorPauseLayer) {
+	$override
+	bool init(LevelEditorLayer* layer) {
+		if (!EditorPauseLayer::init(layer)) return false;
+
+		auto spr = CCSprite::createWithSpriteFrameName("GJ_optionsBtn_001.png");
+		spr->setScale(0.4f);
+
+		auto btn = CCMenuItemSpriteExtra::create(
+			spr,
+			this,
+			menu_selector(mEditorPauseLayer::onClick)
+		);		
+
+		auto buildHelperBtn = this->getChildByID("actions-menu")->getChildByID("build-helper-button");
+
+		btn->setPosition(
+			buildHelperBtn->getPositionX() + buildHelperBtn->getContentWidth() / 2, 
+			buildHelperBtn->getPositionY()
+		);
+
+		this->getChildByID("actions-menu")->addChild(btn);
+
+		return true;
+	}
+
+	void onClick(CCObject* sender) {
+		SettingsPopup::create()->show();
+	}
+
+	$override
+	void onBuildHelper(CCObject* sender) {
+		bool bhGroups = Mod::get()->getSavedValue<bool>("groups", true);
+		bool bhChannels = Mod::get()->getSavedValue<bool>("channels", false);
+
+		if (bhGroups) {
+			EditorPauseLayer::onBuildHelper(sender);
+		}
+
+		if (bhChannels) {
+			this->buildHelperChannels();
+		}
+	}
+
+	void buildHelperChannels() {
+		auto editorUI = this->m_editorLayer->m_editorUI;
+		auto selectedObjects = CCArray::create();
+	
+		if (editorUI->m_selectedObject) {
+			selectedObjects->addObject(editorUI->m_selectedObject);
+		} else {
+			selectedObjects = editorUI->m_selectedObjects;
+		}
+
+		struct ChannelObjects {
+			std::unordered_set<EffectGameObject*> effectObjects;
+			std::unordered_set<RotateGameplayGameObject*> arrowTriggers;
+		};
+		auto channels = std::unordered_map<int, ChannelObjects>();
+
+		for (auto object : CCArrayExt<GameObject*>(selectedObjects)) {
+			if (object->m_classType == GameObjectClassType::Effect) {
+				channels[static_cast<EffectGameObject*>(object)->m_channelValue].effectObjects.insert(static_cast<EffectGameObject*>(object));
+			}
+
+			if (object->m_objectID == 2900) {
+				channels[static_cast<RotateGameplayGameObject*>(object)->m_targetChannelID].arrowTriggers.insert(static_cast<RotateGameplayGameObject*>(object));
+			}
+		}
+
+		for (const auto& [channel, objects] : channels) {
+			int nextFree = this->m_editorLayer->getNextFreeOrderChannel({});
+			for (auto effectObject : objects.effectObjects) {
+				effectObject->m_channelValue = nextFree;
+			}
+			for (auto arrowTrigger : objects.arrowTriggers) {
+				arrowTrigger->m_targetChannelID = nextFree;
+			}
+		}
+	}
+};
