@@ -9,6 +9,7 @@ protected:
 		if (!Popup::init(200, 120)) return false;
 		
 		this->setTitle("Settings");
+		this->setID("build-helper-settings-popup");
 
 		auto offSpr = CCSprite::createWithSpriteFrameName("GJ_checkOff_001.png");
 		auto onSpr = CCSprite::createWithSpriteFrameName("GJ_checkOn_001.png");
@@ -74,23 +75,29 @@ class $modify(mEditorPauseLayer, EditorPauseLayer) {
 	bool init(LevelEditorLayer* layer) {
 		if (!EditorPauseLayer::init(layer)) return false;
 
-		auto spr = CCSprite::createWithSpriteFrameName("GJ_optionsBtn_001.png");
-		spr->setScale(0.4f);
+		auto settingsSpr = CCSprite::createWithSpriteFrameName("GJ_optionsBtn_001.png");
+		settingsSpr->setScale(0.4f);
 
-		auto btn = CCMenuItemSpriteExtra::create(
-			spr,
+		auto settingsBtn = CCMenuItemSpriteExtra::create(
+			settingsSpr,
 			this,
 			menu_selector(mEditorPauseLayer::onClick)
 		);		
 
-		auto buildHelperBtn = this->getChildByID("actions-menu")->getChildByID("build-helper-button");
+		auto settingsMenu = CCMenu::create();
+		settingsMenu->addChild(settingsBtn);
+		settingsMenu->setID("build-helper-settings-menu");
 
-		btn->setPosition(
-			buildHelperBtn->getPositionX() + buildHelperBtn->getContentWidth() / 2, 
+		auto actionsMenu = this->getChildByID("actions-menu");
+		auto buildHelperBtn = actionsMenu->getChildByID("build-helper-button");
+		settingsBtn->setID("build-helper-settings-button");
+
+		settingsMenu->setPosition(
+			buildHelperBtn->getPositionX() + buildHelperBtn->getContentWidth() / 2,
 			buildHelperBtn->getPositionY()
 		);
 
-		this->getChildByID("actions-menu")->addChild(btn);
+		actionsMenu->addChild(settingsMenu);
 
 		return true;
 	}
