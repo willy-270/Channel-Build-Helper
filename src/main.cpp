@@ -111,6 +111,8 @@ class $modify(mEditorPauseLayer, EditorPauseLayer) {
 		bool bhGroups = Mod::get()->getSavedValue<bool>("groups", true);
 		bool bhChannels = Mod::get()->getSavedValue<bool>("channels", false);
 
+		log::debug("Selected Order Channel: {}", this->m_editorLayer->getSelectedOrderChannel());
+
 		if (bhGroups) {
 			EditorPauseLayer::onBuildHelper(sender);
 		}
@@ -134,20 +136,32 @@ class $modify(mEditorPauseLayer, EditorPauseLayer) {
 			std::unordered_set<EffectGameObject*> effectObjects;
 			std::unordered_set<RotateGameplayGameObject*> arrowTriggers;
 		};
-		auto channels = std::unordered_map<int, ChannelObjects>();
+		auto channels = std::map<int, ChannelObjects>();
 
 		for (auto object : CCArrayExt<GameObject*>(selectedObjects)) {
 			if (object->m_classType == GameObjectClassType::Effect) {
-				channels[static_cast<EffectGameObject*>(object)->m_channelValue].effectObjects.insert(static_cast<EffectGameObject*>(object));
+				auto effectObject = static_cast<EffectGameObject*>(object);
+				if (effectObject->m_isTrigger || effectObject->m_channelValue != 0) {
+					channels[effectObject->m_channelValue].effectObjects.insert(effectObject);
+				}
 			}
 
 			if (object->m_objectID == 2900) {
-				channels[static_cast<RotateGameplayGameObject*>(object)->m_targetChannelID].arrowTriggers.insert(static_cast<RotateGameplayGameObject*>(object));
+				auto arrowTrigger = static_cast<RotateGameplayGameObject*>(object);
+				if (arrowTrigger->m_changeChannel) {
+					channels[arrowTrigger->m_targetChannelID].arrowTriggers.insert(arrowTrigger);
+				}
 			}
 		}
 
+		bool first = true;
 		for (const auto& [channel, objects] : channels) {
 			int nextFree = this->m_editorLayer->getNextFreeOrderChannel(gd::unordered_set<int>{});
+			if (first) {
+				nextFree--;
+				first = false;
+			}
+
 			for (auto effectObject : objects.effectObjects) {
 				effectObject->m_channelValue = nextFree;
 			}
